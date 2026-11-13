@@ -16,9 +16,7 @@ import platform
 
 from typing import Final
 
-QALL_REGISTRY_CLIENT_VERSION: Final = importlib.metadata.version(
-    "qall-registry-client"
-)
+QALL_REGISTRY_CLIENT_VERSION: Final = importlib.metadata.version("qall-registry-client")
 
 __version__: Final = QALL_REGISTRY_CLIENT_VERSION
 

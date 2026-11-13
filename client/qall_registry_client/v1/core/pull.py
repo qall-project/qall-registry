@@ -27,6 +27,7 @@ class PullResult:
     blocks: list[Block]
     total_blocks_count: int
     root_hash: str
+    downloaded_blocks: list[str]
     error: Optional[str] = None
 
 
@@ -60,8 +61,8 @@ def _getresult_to_pullresult(
 
     return PullResult(
         blocks=get_res.blocks,
-        downloaded_blocks=get_res.downloaded_blocks,
         total_blocks_count=get_res.total_blocks_count,
         root_hash=root_hash,
+        downloaded_blocks=get_res.downloaded_blocks,
         error=None,
     )
