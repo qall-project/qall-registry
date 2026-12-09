@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"google.golang.org/grpc"
 
@@ -29,6 +30,8 @@ func main() {
 	grpcPort := flag.String("grpc-port", "50051", "gRPC server port")
 	restPort := flag.String("port", "50052", "REST server port")
 	blockstore := flag.String("blockstore", "local", "block store backend: local or s3")
+	datastore := flag.String("datastore", "local", "data store backend: local or s3")
+	pgdsn := flag.String("postgres-dsn", "", "PostgreSQL DSN (e.g. postgres://user:password@localhost:5432/dbname?sslmode=disable)")
 	s3Endpoint := flag.String("s3-endpoint", "", "S3 endpoint, with scheme (e.g. http://s3:9000 or https://s3.example.com)")
 	s3Region := flag.String("s3-region", "", "S3 region")
 	s3AccessKey := flag.String("s3-access-key", "", "S3 access key")
@@ -68,13 +71,32 @@ func main() {
 		log.Fatalf("unknown block store backend: %s", *blockstore)
 	}
 
-	ds, err := ds.NewLocalDataStore(dataRoot)
-	if err != nil {
-		log.Fatalf("Failed to initialize Local DataStore: %v", err)
-	}
-	defer ds.Close()
+	var dStore core.DataStore
 
-	registryCore := core.NewRegistryCore(bStore, ds)
+	switch *datastore {
+	case "local":
+		dStore, err = ds.NewLocalDataStore(dataRoot)
+		if err != nil {
+			log.Fatalf("Failed to initialize Local DataStore: %v", err)
+		}
+	case "pgsql":
+		dStore, err = ds.NewPostgresDataStore(context.Background(), ds.PostgresConfig{
+			DSN:             *pgdsn,
+			MaxConns:        10,
+			MinConns:        2,
+			MaxConnLifetime: 30 * time.Minute,
+		})
+
+		if err != nil {
+			log.Fatalf("Failed to initialize Postgres DataStore: %v", err)
+		}
+
+	default:
+		log.Fatalf("unknown data store backend: %s", *datastore)
+	}
+	defer dStore.Close()
+
+	registryCore := core.NewRegistryCore(bStore, dStore)
 
 	apiImpl := server.NewApiV1Server(registryCore)
 

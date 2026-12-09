@@ -45,6 +45,10 @@ func (b *BBoltDataStore) Close() error {
 }
 
 func (b *BBoltDataStore) PutTag(ctx context.Context, tag object.Tag) error {
+	if tag.Name == "" || tag.Version == "" || tag.RootHash == "" {
+		return fmt.Errorf("put tag: name, version, and root_hash are required")
+	}
+
 	return b.db.Update(func(tx *bbolt.Tx) error {
 		bucket := tx.Bucket(b.bucketName)
 		key := fmt.Sprintf("%s:%s", tag.Name, tag.Version)
@@ -62,6 +66,10 @@ func (b *BBoltDataStore) PutTags(ctx context.Context, tags []object.Tag) error {
 	return b.db.Update(func(tx *bbolt.Tx) error {
 		bucket := tx.Bucket(b.bucketName)
 		for _, tag := range tags {
+			if tag.Name == "" || tag.Version == "" || tag.RootHash == "" {
+				return fmt.Errorf("put tags: name, version, and root_hash are required")
+			}
+
 			data, err := json.Marshal(tag)
 
 			if err != nil {
