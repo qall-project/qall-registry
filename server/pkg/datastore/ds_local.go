@@ -1,4 +1,4 @@
-package local
+package datastore
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/qall-project/qall-registry/server/pkg/objects"
+	"github.com/qall-project/qall-registry/server/pkg/object"
 
 	"go.etcd.io/bbolt"
 )
@@ -44,7 +44,7 @@ func (b *BBoltDataStore) Close() error {
 	return b.db.Close()
 }
 
-func (b *BBoltDataStore) PutTag(ctx context.Context, tag objects.Tag) error {
+func (b *BBoltDataStore) PutTag(ctx context.Context, tag object.Tag) error {
 	return b.db.Update(func(tx *bbolt.Tx) error {
 		bucket := tx.Bucket(b.bucketName)
 		key := fmt.Sprintf("%s:%s", tag.Name, tag.Version)
@@ -58,7 +58,7 @@ func (b *BBoltDataStore) PutTag(ctx context.Context, tag objects.Tag) error {
 	})
 }
 
-func (b *BBoltDataStore) PutTags(ctx context.Context, tags []objects.Tag) error {
+func (b *BBoltDataStore) PutTags(ctx context.Context, tags []object.Tag) error {
 	return b.db.Update(func(tx *bbolt.Tx) error {
 		bucket := tx.Bucket(b.bucketName)
 		for _, tag := range tags {
@@ -91,7 +91,7 @@ func (b *BBoltDataStore) ResolveTag(ctx context.Context, name, version string) (
 			return nil
 		}
 
-		var tag objects.Tag
+		var tag object.Tag
 
 		if err := json.Unmarshal(val, &tag); err != nil {
 			return err
@@ -106,8 +106,8 @@ func (b *BBoltDataStore) ResolveTag(ctx context.Context, name, version string) (
 	return rootHash, found, err
 }
 
-func (b *BBoltDataStore) ListTags(ctx context.Context, name string) ([]objects.Tag, error) {
-	var tags []objects.Tag
+func (b *BBoltDataStore) ListTags(ctx context.Context, name string) ([]object.Tag, error) {
+	var tags []object.Tag
 
 	err := b.db.View(func(tx *bbolt.Tx) error {
 		bucket := tx.Bucket(b.bucketName)
@@ -115,7 +115,7 @@ func (b *BBoltDataStore) ListTags(ctx context.Context, name string) ([]objects.T
 		prefix := []byte(name + ":")
 
 		for k, v := cursor.Seek(prefix); k != nil && bytesHasPrefix(k, prefix); k, v = cursor.Next() {
-			var tag objects.Tag
+			var tag object.Tag
 
 			if err := json.Unmarshal(v, &tag); err != nil {
 				return err

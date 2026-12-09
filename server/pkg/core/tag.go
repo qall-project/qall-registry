@@ -6,10 +6,10 @@ import (
 	"log"
 	"strings"
 
-	"github.com/qall-project/qall-registry/server/pkg/objects"
+	"github.com/qall-project/qall-registry/server/pkg/object"
 )
 
-func (c *RegistryCore) ListTags(ctx context.Context, name string) ([]objects.Tag, error) {
+func (c *RegistryCore) ListTags(ctx context.Context, name string) ([]object.Tag, error) {
 	return c.dStore.ListTags(ctx, name)
 }
 
@@ -17,7 +17,7 @@ func (c *RegistryCore) Untag(ctx context.Context, name string, version string) (
 	return c.dStore.DeleteTag(ctx, name, version)
 }
 
-func (c *RegistryCore) Tag(ctx context.Context, tag objects.Tag) (string, error) {
+func (c *RegistryCore) Tag(ctx context.Context, tag object.Tag) (string, error) {
 	if err := validateName(tag.Name); err != nil {
 		return "", err
 	}
@@ -41,10 +41,10 @@ func (c *RegistryCore) Tag(ctx context.Context, tag objects.Tag) (string, error)
 		return "", err
 	}
 
-	tagsToWrite := []objects.Tag{tag}
+	tagsToWrite := []object.Tag{tag}
 
 	if tag.Version != "latest" {
-		tagsToWrite = append(tagsToWrite, objects.Tag{
+		tagsToWrite = append(tagsToWrite, object.Tag{
 			Name: tag.Name, Version: "latest", RootHash: tag.RootHash,
 		})
 	}

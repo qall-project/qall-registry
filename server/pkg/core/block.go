@@ -9,9 +9,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/qall-project/qall-registry/server/pkg/blockstores"
-	"github.com/qall-project/qall-registry/server/pkg/datastores"
-	"github.com/qall-project/qall-registry/server/pkg/objects"
+	"github.com/qall-project/qall-registry/server/pkg/blockstore"
+	"github.com/qall-project/qall-registry/server/pkg/datastore"
+	"github.com/qall-project/qall-registry/server/pkg/object"
 
 	cid "github.com/ipfs/go-cid"
 	"github.com/ipld/go-ipld-prime/codec/dagcbor"
@@ -24,11 +24,11 @@ const maxBlockSize = 1 * 1024 * 1024 // 1 MB
 
 type RegistryCore struct {
 	bLock  singleflight.Group
-	bStore blockstores.BlockStore
-	dStore datastores.DataStore
+	bStore blockstore.BlockStore
+	dStore datastore.DataStore
 }
 
-func NewRegistryCore(bs blockstores.BlockStore, ds datastores.DataStore) *RegistryCore {
+func NewRegistryCore(bs blockstore.BlockStore, ds datastore.DataStore) *RegistryCore {
 	return &RegistryCore{bStore: bs, dStore: ds}
 }
 
@@ -108,12 +108,12 @@ func (c *RegistryCore) CheckBlocks(ctx context.Context, hashes []string) ([]stri
 	return missing_blocks, nil
 }
 
-func (c *RegistryCore) PushBlocks(ctx context.Context, blocks []objects.Block) (int32, error) {
+func (c *RegistryCore) PushBlocks(ctx context.Context, blocks []object.Block) (int32, error) {
 	if len(blocks) == 0 {
 		return 0, nil
 	}
 
-	uniqueBlocks := make([]objects.Block, 0, len(blocks))
+	uniqueBlocks := make([]object.Block, 0, len(blocks))
 	seen := make(map[string]bool)
 	for _, b := range blocks {
 		if !seen[b.Hash] {
@@ -133,7 +133,7 @@ func (c *RegistryCore) PushBlocks(ctx context.Context, blocks []objects.Block) (
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	process := func(block objects.Block) {
+	process := func(block object.Block) {
 		defer wg.Done()
 
 		if len(block.Data) > maxBlockSize {
@@ -236,7 +236,7 @@ func (c *RegistryCore) PushBlocks(ctx context.Context, blocks []objects.Block) (
 	return writtenCount, nil
 }
 
-func (c *RegistryCore) GetBlocks(ctx context.Context, hashes []string) ([]objects.Block, error) {
+func (c *RegistryCore) GetBlocks(ctx context.Context, hashes []string) ([]object.Block, error) {
 	if len(hashes) == 0 {
 		return nil, nil
 	}
@@ -262,7 +262,7 @@ func (c *RegistryCore) GetBlocks(ctx context.Context, hashes []string) ([]object
 	maxWorkers := runtime.GOMAXPROCS(0) * 2
 	semaphore := make(chan struct{}, maxWorkers)
 
-	results := make([]objects.Block, len(uniqueHashes))
+	results := make([]object.Block, len(uniqueHashes))
 
 	var wg sync.WaitGroup
 	var firstError error
@@ -306,7 +306,7 @@ func (c *RegistryCore) GetBlocks(ctx context.Context, hashes []string) ([]object
 			return
 		}
 
-		results[idx] = objects.Block{Hash: h, Data: data}
+		results[idx] = object.Block{Hash: h, Data: data}
 	}
 
 	for i, hash := range uniqueHashes {
@@ -324,7 +324,7 @@ func (c *RegistryCore) GetBlocks(ctx context.Context, hashes []string) ([]object
 		return nil, ctx.Err()
 	}
 
-	finalResults := make([]objects.Block, len(hashes))
+	finalResults := make([]object.Block, len(hashes))
 	for i, h := range hashes {
 		finalResults[i] = results[seen[h]]
 	}

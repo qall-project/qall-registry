@@ -19,7 +19,6 @@ classifiers = [
 
 dependencies = [
     "dataclasses",
-    "py-ipld-dag",
     "protobuf>=7.35.1",
     "google-api-python-client",
 ]

@@ -1,4 +1,4 @@
-package object
+package blockstore
 
 import (
 	"bytes"
