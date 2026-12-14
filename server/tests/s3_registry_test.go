@@ -6,10 +6,10 @@ import (
 	"os"
 	"testing"
 
-	bs3 "github.com/qall-project/qall-registry/server/pkg/blockstores/object"
+	bs3 "github.com/qall-project/qall-registry/server/pkg/blockstore"
 	"github.com/qall-project/qall-registry/server/pkg/core"
-	ds "github.com/qall-project/qall-registry/server/pkg/datastores/local"
-	"github.com/qall-project/qall-registry/server/pkg/objects"
+	ds "github.com/qall-project/qall-registry/server/pkg/datastore"
+	"github.com/qall-project/qall-registry/server/pkg/object"
 )
 
 func s3ConfigFromEnv(t *testing.T) (bs3.S3Config, bool) {
@@ -68,7 +68,7 @@ func TestS3PushAndGetBlocks_Success(t *testing.T) {
 	b1 := createValidIPLDBlock(t, "payload")
 	b2 := createValidIPLDBlock(t, "node")
 
-	written, err := coreEngine.PushBlocks(ctx, []objects.Block{b1, b2})
+	written, err := coreEngine.PushBlocks(ctx, []object.Block{b1, b2})
 	if err != nil {
 		t.Fatalf("PushBlocks failed: %v", err)
 	}
@@ -161,13 +161,13 @@ func TestS3TagWorkflow_ResolvesRootHash(t *testing.T) {
 	ctx := context.Background()
 
 	rootBlock := createValidIPLDBlock(t, "node")
-	_, err := coreEngine.PushBlocks(ctx, []objects.Block{rootBlock})
+	_, err := coreEngine.PushBlocks(ctx, []object.Block{rootBlock})
 	if err != nil {
 		t.Fatalf("Failed to push root node: %v", err)
 	}
 
 	wfName := "s3_workflow_" + os.Getenv("S3_BUCKET")
-	_, err = coreEngine.Tag(ctx, objects.Tag{Name: wfName, Version: "v1", RootHash: rootBlock.Hash})
+	_, err = coreEngine.Tag(ctx, object.Tag{Name: wfName, Version: "v1", RootHash: rootBlock.Hash})
 	if err != nil {
 		t.Fatalf("Tag failed: %v", err)
 	}

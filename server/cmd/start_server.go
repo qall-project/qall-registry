@@ -8,15 +8,14 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"google.golang.org/grpc"
 
-	"github.com/qall-project/qall-registry/server/internal/server"
-	"github.com/qall-project/qall-registry/server/pkg/blockstores"
-	bslocal "github.com/qall-project/qall-registry/server/pkg/blockstores/local"
-	bs3 "github.com/qall-project/qall-registry/server/pkg/blockstores/object"
+	bs "github.com/qall-project/qall-registry/server/pkg/blockstore"
 	"github.com/qall-project/qall-registry/server/pkg/core"
-	ds "github.com/qall-project/qall-registry/server/pkg/datastores/local"
+	ds "github.com/qall-project/qall-registry/server/pkg/datastore"
+	"github.com/qall-project/qall-registry/server/pkg/server"
 	pb "github.com/qall-project/qall-registry/server/pkg/server/protobuf/registry_api_v1"
 
 	srv "github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -29,6 +28,8 @@ func main() {
 	grpcPort := flag.String("grpc-port", "50051", "gRPC server port")
 	restPort := flag.String("port", "50052", "REST server port")
 	blockstore := flag.String("blockstore", "local", "block store backend: local or s3")
+	datastore := flag.String("datastore", "local", "data store backend: local or s3")
+	pgdsn := flag.String("postgres-dsn", "", "PostgreSQL DSN (e.g. postgres://user:password@localhost:5432/dbname?sslmode=disable)")
 	s3Endpoint := flag.String("s3-endpoint", "", "S3 endpoint, with scheme (e.g. http://s3:9000 or https://s3.example.com)")
 	s3Region := flag.String("s3-region", "", "S3 region")
 	s3AccessKey := flag.String("s3-access-key", "", "S3 access key")
@@ -44,17 +45,17 @@ func main() {
 
 	log.Printf("Starting Qall Registry Server with root: %s", dataRoot)
 
-	var bStore blockstores.BlockStore
+	var bStore bs.BlockStore
 	var err error
 
 	switch *blockstore {
 	case "local":
-		bStore, err = bslocal.NewLocalBlockStore(dataRoot)
+		bStore, err = bs.NewLocalBlockStore(dataRoot)
 		if err != nil {
 			log.Fatalf("Failed to initialize Local BlockStore: %v", err)
 		}
 	case "s3":
-		bStore, err = bs3.NewS3BlockStore(bs3.S3Config{
+		bStore, err = bs.NewS3BlockStore(bs.S3Config{
 			Endpoint:  *s3Endpoint,
 			Region:    *s3Region,
 			AccessKey: *s3AccessKey,
@@ -68,13 +69,31 @@ func main() {
 		log.Fatalf("unknown block store backend: %s", *blockstore)
 	}
 
-	ds, err := ds.NewLocalDataStore(dataRoot)
-	if err != nil {
-		log.Fatalf("Failed to initialize Local DataStore: %v", err)
-	}
-	defer ds.Close()
+	var dStore ds.DataStore
 
-	registryCore := core.NewRegistryCore(bStore, ds)
+	switch *datastore {
+	case "local":
+		dStore, err = ds.NewLocalDataStore(dataRoot)
+		if err != nil {
+			log.Fatalf("Failed to initialize Local DataStore: %v", err)
+		}
+	case "pgsql":
+		dStore, err = ds.NewPostgresDataStore(context.Background(), ds.PostgresConfig{
+			DSN:             *pgdsn,
+			MaxConns:        10,
+			MinConns:        2,
+			MaxConnLifetime: 30 * time.Minute,
+		})
+
+		if err != nil {
+			log.Fatalf("Failed to initialize Postgres DataStore: %v", err)
+		}
+
+	default:
+		log.Fatalf("unknown data store backend: %s", *datastore)
+	}
+
+	registryCore := core.NewRegistryCore(bStore, dStore)
 
 	apiImpl := server.NewApiV1Server(registryCore)
 

@@ -1,4 +1,4 @@
-package objects
+package object
 
 type Block struct {
 	Hash string

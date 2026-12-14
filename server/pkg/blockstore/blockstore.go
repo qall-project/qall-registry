@@ -1,4 +1,4 @@
-package blockstores
+package blockstore
 
 import "context"
 

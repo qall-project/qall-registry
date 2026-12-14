@@ -12,10 +12,10 @@ import (
 	"sync"
 	"testing"
 
-	bs "github.com/qall-project/qall-registry/server/pkg/blockstores/local"
+	bs "github.com/qall-project/qall-registry/server/pkg/blockstore"
 	"github.com/qall-project/qall-registry/server/pkg/core"
-	ds "github.com/qall-project/qall-registry/server/pkg/datastores/local"
-	"github.com/qall-project/qall-registry/server/pkg/objects"
+	ds "github.com/qall-project/qall-registry/server/pkg/datastore"
+	"github.com/qall-project/qall-registry/server/pkg/object"
 
 	"github.com/ipfs/go-cid"
 	"github.com/ipld/go-ipld-prime/codec/dagcbor"
@@ -33,7 +33,7 @@ func generateRandomString(t *testing.T) string {
 	return hex.EncodeToString(bytes)
 }
 
-func createValidIPLDBlock(t *testing.T, blockType string) objects.Block {
+func createValidIPLDBlock(t *testing.T, blockType string) object.Block {
 	nBig, _ := rand.Int(rand.Reader, big.NewInt(1000000))
 
 	canonicalJSON := fmt.Sprintf(
@@ -54,13 +54,13 @@ func createValidIPLDBlock(t *testing.T, blockType string) objects.Block {
 		t.Fatalf("Failed to compute IPLD CID: %v", err)
 	}
 
-	return objects.Block{
+	return object.Block{
 		Hash: computedCID.String(),
 		Data: data,
 	}
 }
 
-func createValidIPLDCBORBlock(t *testing.T, blockType string) objects.Block {
+func createValidIPLDCBORBlock(t *testing.T, blockType string) object.Block {
 	builder := basicnode.Prototype.Any.NewBuilder()
 	ma, err := builder.BeginMap(3)
 	if err != nil {
@@ -98,7 +98,7 @@ func createValidIPLDCBORBlock(t *testing.T, blockType string) objects.Block {
 		t.Fatalf("Failed to compute CBOR CID: %v", err)
 	}
 
-	return objects.Block{
+	return object.Block{
 		Hash: computedCID.String(),
 		Data: data,
 	}
@@ -139,7 +139,7 @@ func TestPushAndCheckBlocks_Success(t *testing.T) {
 	b1 := createValidIPLDBlock(t, "payload")
 	b2 := createValidIPLDBlock(t, "constraints")
 	b3 := createValidIPLDBlock(t, "node")
-	batch := []objects.Block{b1, b2, b3}
+	batch := []object.Block{b1, b2, b3}
 	hashes := []string{b1.Hash, b2.Hash, b3.Hash}
 
 	missing, err := coreEngine.CheckBlocks(ctx, hashes)
@@ -176,13 +176,13 @@ func TestTagAndResolveWorkflow_Success(t *testing.T) {
 	ctx := context.Background()
 
 	rootNodeBlock := createValidIPLDBlock(t, "node")
-	_, err := coreEngine.PushBlocks(ctx, []objects.Block{rootNodeBlock})
+	_, err := coreEngine.PushBlocks(ctx, []object.Block{rootNodeBlock})
 	if err != nil {
 		t.Fatalf("Failed to push root node requirement: %v", err)
 	}
 
 	wfName := "quantum_vqe_" + generateRandomString(t)
-	tag := objects.Tag{
+	tag := object.Tag{
 		Name:     wfName,
 		Version:  "v1.0.0",
 		RootHash: rootNodeBlock.Hash,
@@ -219,12 +219,12 @@ func TestPushBlock_InvalidIPLDStructure_MustFail(t *testing.T) {
 
 	validCIDBlock := createValidIPLDBlock(t, "payload")
 
-	corruptedBlock := objects.Block{
+	corruptedBlock := object.Block{
 		Hash: validCIDBlock.Hash,
 		Data: []byte("THIS_IS_NOT_VALID_JSON_STRUCTURALLY_BROKEN_RANDOM_BYTES"),
 	}
 
-	_, err := coreEngine.PushBlocks(ctx, []objects.Block{corruptedBlock})
+	_, err := coreEngine.PushBlocks(ctx, []object.Block{corruptedBlock})
 	if err == nil {
 		t.Errorf("Expected PushBlocks to FAIL due to corrupted non-JSON structure, but it passed.")
 	} else {
@@ -242,12 +242,12 @@ func TestPushBlock_CryptographicHashMismatch_MustFail(t *testing.T) {
 
 	modifiedData := []byte(string(validBlock.Data) + " ")
 
-	tamperedBlock := objects.Block{
+	tamperedBlock := object.Block{
 		Hash: validBlock.Hash,
 		Data: modifiedData,
 	}
 
-	_, err := coreEngine.PushBlocks(ctx, []objects.Block{tamperedBlock})
+	_, err := coreEngine.PushBlocks(ctx, []object.Block{tamperedBlock})
 	if err == nil {
 		t.Errorf("Expected PushBlocks to FAIL cryptographic integrity validation, but it passed.")
 	} else {
@@ -263,7 +263,7 @@ func TestTagWorkflow_MissingRootNode_MustFail(t *testing.T) {
 
 	ghostBlock := createValidIPLDBlock(t, "node")
 
-	tag := objects.Tag{
+	tag := object.Tag{
 		Name:     "ghost_workflow",
 		Version:  "latest",
 		RootHash: ghostBlock.Hash, // Pointe vers un bloc inexistant
@@ -285,7 +285,7 @@ func TestPushBlocks_DAGCBOR_Success(t *testing.T) {
 
 	cborBlock := createValidIPLDCBORBlock(t, "payload")
 
-	written, err := coreEngine.PushBlocks(ctx, []objects.Block{cborBlock})
+	written, err := coreEngine.PushBlocks(ctx, []object.Block{cborBlock})
 
 	if err != nil {
 		t.Errorf("Server rejected a valid DAG-CBOR block: %v", err)
@@ -302,11 +302,11 @@ func TestTagWorkflow_AutoCreatesLatest_Success(t *testing.T) {
 
 	ctx := context.Background()
 	rootBlock := createValidIPLDBlock(t, "node")
-	_, _ = coreEngine.PushBlocks(ctx, []objects.Block{rootBlock})
+	_, _ = coreEngine.PushBlocks(ctx, []object.Block{rootBlock})
 
 	wfName := "quantum_simulation_" + generateRandomString(t)
 
-	tag := objects.Tag{
+	tag := object.Tag{
 		Name:     wfName,
 		Version:  "v1.0.0",
 		RootHash: rootBlock.Hash,
@@ -337,12 +337,12 @@ func TestTagWorkflow_LatestRollover_Success(t *testing.T) {
 	wfName := "vqe_pipeline_" + generateRandomString(t)
 
 	rootV1 := createValidIPLDBlock(t, "node")
-	_, _ = coreEngine.PushBlocks(ctx, []objects.Block{rootV1})
-	_, _ = coreEngine.Tag(ctx, objects.Tag{Name: wfName, Version: "v1.0.0", RootHash: rootV1.Hash})
+	_, _ = coreEngine.PushBlocks(ctx, []object.Block{rootV1})
+	_, _ = coreEngine.Tag(ctx, object.Tag{Name: wfName, Version: "v1.0.0", RootHash: rootV1.Hash})
 
 	rootV2 := createValidIPLDBlock(t, "node")
-	_, _ = coreEngine.PushBlocks(ctx, []objects.Block{rootV2})
-	_, _ = coreEngine.Tag(ctx, objects.Tag{Name: wfName, Version: "v2.0.0", RootHash: rootV2.Hash})
+	_, _ = coreEngine.PushBlocks(ctx, []object.Block{rootV2})
+	_, _ = coreEngine.Tag(ctx, object.Tag{Name: wfName, Version: "v2.0.0", RootHash: rootV2.Hash})
 
 	currentLatestHash, found, err := coreEngine.Resolve(ctx, wfName, "latest")
 	if err != nil {
@@ -368,12 +368,12 @@ func TestTagWorkflow_LatestUniquenessAndList_Success(t *testing.T) {
 	wfName := "uniqueness_pipeline_" + generateRandomString(t)
 
 	rootV1 := createValidIPLDBlock(t, "node")
-	_, _ = coreEngine.PushBlocks(ctx, []objects.Block{rootV1})
-	_, _ = coreEngine.Tag(ctx, objects.Tag{Name: wfName, Version: "v1.0.0", RootHash: rootV1.Hash})
+	_, _ = coreEngine.PushBlocks(ctx, []object.Block{rootV1})
+	_, _ = coreEngine.Tag(ctx, object.Tag{Name: wfName, Version: "v1.0.0", RootHash: rootV1.Hash})
 
 	rootV2 := createValidIPLDBlock(t, "node")
-	_, _ = coreEngine.PushBlocks(ctx, []objects.Block{rootV2})
-	_, _ = coreEngine.Tag(ctx, objects.Tag{Name: wfName, Version: "v2.0.0", RootHash: rootV2.Hash})
+	_, _ = coreEngine.PushBlocks(ctx, []object.Block{rootV2})
+	_, _ = coreEngine.Tag(ctx, object.Tag{Name: wfName, Version: "v2.0.0", RootHash: rootV2.Hash})
 
 	tags, err := coreEngine.ListTags(ctx, wfName)
 	if err != nil {
@@ -420,7 +420,7 @@ func TestPushBlocks_ConcurrentIdempotency(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err := coreEngine.PushBlocks(ctx, []objects.Block{block})
+			_, err := coreEngine.PushBlocks(ctx, []object.Block{block})
 			if err != nil {
 				errs <- err
 			}
@@ -450,12 +450,12 @@ func TestPushBlock_ExceedsMaxSize_MustFail(t *testing.T) {
 	oversizedData := make([]byte, 2*1024*1024) // 2 MB
 	rand.Read(oversizedData)
 
-	block := objects.Block{
+	block := object.Block{
 		Hash: "bafyreiabc123",
 		Data: oversizedData,
 	}
 
-	_, err := coreEngine.PushBlocks(ctx, []objects.Block{block})
+	_, err := coreEngine.PushBlocks(ctx, []object.Block{block})
 	if err == nil {
 		t.Errorf("Expected rejection of oversized block, but push succeeded")
 	}
@@ -467,9 +467,9 @@ func TestTag_WorkflowNameWithColon_MustFail(t *testing.T) {
 	ctx := context.Background()
 
 	rootBlock := createValidIPLDBlock(t, "node")
-	_, _ = coreEngine.PushBlocks(ctx, []objects.Block{rootBlock})
+	_, _ = coreEngine.PushBlocks(ctx, []object.Block{rootBlock})
 
-	tag := objects.Tag{
+	tag := object.Tag{
 		Name:     "namespace:workflow",
 		Version:  "v1",
 		RootHash: rootBlock.Hash,
@@ -487,10 +487,10 @@ func TestUntag_BlocksRemainAfterTagDeletion(t *testing.T) {
 	ctx := context.Background()
 
 	rootBlock := createValidIPLDBlock(t, "node")
-	_, _ = coreEngine.PushBlocks(ctx, []objects.Block{rootBlock})
+	_, _ = coreEngine.PushBlocks(ctx, []object.Block{rootBlock})
 
 	wfName := "disposable_" + generateRandomString(t)
-	_, err := coreEngine.Tag(ctx, objects.Tag{
+	_, err := coreEngine.Tag(ctx, object.Tag{
 		Name: wfName, Version: "v1", RootHash: rootBlock.Hash,
 	})
 	if err != nil {
@@ -537,11 +537,11 @@ func TestTag_VersionAndLatestAreAtomic(t *testing.T) {
 
 	rootV1 := createValidIPLDBlock(t, "node")
 	rootV2 := createValidIPLDBlock(t, "node")
-	_, _ = coreEngine.PushBlocks(ctx, []objects.Block{rootV1, rootV2})
+	_, _ = coreEngine.PushBlocks(ctx, []object.Block{rootV1, rootV2})
 
 	wfName := "atomic_test_" + generateRandomString(t)
-	_, _ = coreEngine.Tag(ctx, objects.Tag{Name: wfName, Version: "v1", RootHash: rootV1.Hash})
-	_, _ = coreEngine.Tag(ctx, objects.Tag{Name: wfName, Version: "v2", RootHash: rootV2.Hash})
+	_, _ = coreEngine.Tag(ctx, object.Tag{Name: wfName, Version: "v1", RootHash: rootV1.Hash})
+	_, _ = coreEngine.Tag(ctx, object.Tag{Name: wfName, Version: "v2", RootHash: rootV2.Hash})
 
 	tags, _ := coreEngine.ListTags(ctx, wfName)
 
@@ -589,7 +589,7 @@ func TestGetBlocks_MixedPresentAndMissing_ReturnsError(t *testing.T) {
 	present := createValidIPLDBlock(t, "payload")
 	missing := createValidIPLDBlock(t, "node")
 
-	_, err := coreEngine.PushBlocks(ctx, []objects.Block{present})
+	_, err := coreEngine.PushBlocks(ctx, []object.Block{present})
 	if err != nil {
 		t.Fatalf("Setup push failed: %v", err)
 	}
@@ -609,7 +609,7 @@ func TestGetBlocks_AllPresent_ReturnsAll(t *testing.T) {
 	b2 := createValidIPLDBlock(t, "node")
 	b3 := createValidIPLDBlock(t, "constraints")
 
-	_, err := coreEngine.PushBlocks(ctx, []objects.Block{b1, b2, b3})
+	_, err := coreEngine.PushBlocks(ctx, []object.Block{b1, b2, b3})
 	if err != nil {
 		t.Fatalf("Setup push failed: %v", err)
 	}
@@ -623,7 +623,7 @@ func TestGetBlocks_AllPresent_ReturnsAll(t *testing.T) {
 		t.Fatalf("Expected 3 blocks, got %d", len(results))
 	}
 
-	for i, expected := range []objects.Block{b1, b2, b3} {
+	for i, expected := range []object.Block{b1, b2, b3} {
 		if !bytes.Equal(results[i].Data, expected.Data) {
 			t.Errorf("Block %d data mismatch", i)
 		}
@@ -638,7 +638,7 @@ func TestGetBlocks_PreCancelledContext_ReturnsContextError(t *testing.T) {
 	cancel()
 
 	block := createValidIPLDBlock(t, "payload")
-	_, err := coreEngine.PushBlocks(context.Background(), []objects.Block{block})
+	_, err := coreEngine.PushBlocks(context.Background(), []object.Block{block})
 	if err != nil {
 		t.Fatalf("Setup push failed: %v", err)
 	}
