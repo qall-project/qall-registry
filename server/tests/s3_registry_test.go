@@ -6,10 +6,10 @@ import (
 	"os"
 	"testing"
 
-	bs3 "github.com/qall-project/qall-registry/server/pkg/blockstores/object"
+	bs3 "github.com/qall-project/qall-registry/server/pkg/blockstore"
 	"github.com/qall-project/qall-registry/server/pkg/core"
-	ds "github.com/qall-project/qall-registry/server/pkg/datastores/local"
-	"github.com/qall-project/qall-registry/server/pkg/objects"
+	ds "github.com/qall-project/qall-registry/server/pkg/datastore"
+	"github.com/qall-project/qall-registry/server/pkg/object"
 )
 
 func s3ConfigFromEnv(t *testing.T) (bs3.S3Config, bool) {
