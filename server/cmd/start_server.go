@@ -12,12 +12,10 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/qall-project/qall-registry/server/internal/server"
-	"github.com/qall-project/qall-registry/server/pkg/blockstores"
-	bslocal "github.com/qall-project/qall-registry/server/pkg/blockstores/local"
-	bs3 "github.com/qall-project/qall-registry/server/pkg/blockstores/object"
+	bs "github.com/qall-project/qall-registry/server/pkg/blockstores"
 	"github.com/qall-project/qall-registry/server/pkg/core"
-	ds "github.com/qall-project/qall-registry/server/pkg/datastores/local"
+	ds "github.com/qall-project/qall-registry/server/pkg/datastores"
+	"github.com/qall-project/qall-registry/server/pkg/server"
 	pb "github.com/qall-project/qall-registry/server/pkg/server/protobuf/registry_api_v1"
 
 	srv "github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -47,17 +45,17 @@ func main() {
 
 	log.Printf("Starting Qall Registry Server with root: %s", dataRoot)
 
-	var bStore blockstores.BlockStore
+	var bStore bs.BlockStore
 	var err error
 
 	switch *blockstore {
 	case "local":
-		bStore, err = bslocal.NewLocalBlockStore(dataRoot)
+		bStore, err = bs.NewLocalBlockStore(dataRoot)
 		if err != nil {
 			log.Fatalf("Failed to initialize Local BlockStore: %v", err)
 		}
 	case "s3":
-		bStore, err = bs3.NewS3BlockStore(bs3.S3Config{
+		bStore, err = bs.NewS3BlockStore(bs.S3Config{
 			Endpoint:  *s3Endpoint,
 			Region:    *s3Region,
 			AccessKey: *s3AccessKey,
