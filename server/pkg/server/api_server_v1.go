@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/qall-project/qall-registry/server/pkg/core"
-	"github.com/qall-project/qall-registry/server/pkg/objects"
+	"github.com/qall-project/qall-registry/server/pkg/object"
 	pb "github.com/qall-project/qall-registry/server/pkg/server/protobuf/registry_api_v1"
 )
 
@@ -28,10 +28,10 @@ func (s *ApiV1Server) Check(ctx context.Context, req *pb.CheckRequest) (*pb.Chec
 }
 
 func (s *ApiV1Server) Push(ctx context.Context, req *pb.PushRequest) (*pb.PushResponse, error) {
-	coreBlocks := make([]objects.Block, len(req.Blocks))
+	coreBlocks := make([]object.Block, len(req.Blocks))
 
 	for i, b := range req.Blocks {
-		coreBlocks[i] = objects.Block{Hash: b.Hash, Data: b.Data}
+		coreBlocks[i] = object.Block{Hash: b.Hash, Data: b.Data}
 	}
 
 	written_blocks_count, err := s.core.PushBlocks(ctx, coreBlocks)
@@ -62,7 +62,7 @@ func (s *ApiV1Server) Get(ctx context.Context, req *pb.GetRequest) (*pb.GetRespo
 }
 
 func (s *ApiV1Server) Tag(ctx context.Context, req *pb.TagRequest) (*pb.TagResponse, error) {
-	tag := objects.Tag{
+	tag := object.Tag{
 		Name:     req.Tag.Name,
 		Version:  req.Tag.Version,
 		RootHash: req.Tag.RootHash,

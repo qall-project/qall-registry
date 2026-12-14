@@ -12,9 +12,9 @@ import (
 
 	"google.golang.org/grpc"
 
-	bs "github.com/qall-project/qall-registry/server/pkg/blockstores"
+	bs "github.com/qall-project/qall-registry/server/pkg/blockstore"
 	"github.com/qall-project/qall-registry/server/pkg/core"
-	ds "github.com/qall-project/qall-registry/server/pkg/datastores"
+	ds "github.com/qall-project/qall-registry/server/pkg/datastore"
 	"github.com/qall-project/qall-registry/server/pkg/server"
 	pb "github.com/qall-project/qall-registry/server/pkg/server/protobuf/registry_api_v1"
 
@@ -69,7 +69,7 @@ func main() {
 		log.Fatalf("unknown block store backend: %s", *blockstore)
 	}
 
-	var dStore core.DataStore
+	var dStore ds.DataStore
 
 	switch *datastore {
 	case "local":
@@ -92,7 +92,6 @@ func main() {
 	default:
 		log.Fatalf("unknown data store backend: %s", *datastore)
 	}
-	defer dStore.Close()
 
 	registryCore := core.NewRegistryCore(bStore, dStore)
 
