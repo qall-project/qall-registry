@@ -1,4 +1,4 @@
-name: Block registry Tests
+name: Block Registry Tests
 
 on: [push]
 
