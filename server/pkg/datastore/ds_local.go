@@ -154,6 +154,10 @@ func (b *BBoltDataStore) DeleteTag(ctx context.Context, name, version string) (b
 	return existed, err
 }
 
+func (b *BBoltDataStore) Migrate(ctx context.Context) error {
+	return nil
+}
+
 func bytesHasPrefix(s, prefix []byte) bool {
 	return len(s) >= len(prefix) && string(s[:len(prefix)]) == string(prefix)
 }

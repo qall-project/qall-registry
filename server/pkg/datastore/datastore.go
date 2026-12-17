@@ -12,4 +12,5 @@ type DataStore interface {
 	ResolveTag(ctx context.Context, name, version string) (string, bool, error)
 	ListTags(ctx context.Context, name string) ([]object.Tag, error)
 	DeleteTag(ctx context.Context, name, version string) (bool, error)
+	Migrate(ctx context.Context) error
 }

@@ -2,8 +2,11 @@ package datastore
 
 import (
 	"context"
+	"embed"
 	"errors"
 	"fmt"
+	"io/fs"
+	"sort"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -11,6 +14,9 @@ import (
 
 	"github.com/qall-project/qall-registry/server/pkg/object"
 )
+
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
 
 type PostgresConfig struct {
 	DSN             string
@@ -65,25 +71,6 @@ func NewPostgresDataStoreFromPool(pool *pgxpool.Pool) (*PostgresDataStore, error
 	}
 
 	return &PostgresDataStore{pool: pool}, nil
-}
-
-// EnsureSchema creates the required table and index if they do not exist yet.
-func (p *PostgresDataStore) EnsureSchema(ctx context.Context) error {
-	const ddl = `
-		CREATE TABLE IF NOT EXISTS tags (
-			name       TEXT NOT NULL,
-			version    TEXT NOT NULL,
-			root_hash  TEXT NOT NULL,
-			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-			PRIMARY KEY (name, version)
-		);
-		CREATE INDEX IF NOT EXISTS idx_tags_name ON tags(name);
-	`
-	if _, err := p.pool.Exec(ctx, ddl); err != nil {
-		return fmt.Errorf("postgres datastore: ensure schema: %w", err)
-	}
-	return nil
 }
 
 // Close releases all pooled database connections.
@@ -240,4 +227,67 @@ func (p *PostgresDataStore) DeleteTag(ctx context.Context, name, version string)
 	}
 
 	return cmdTag.RowsAffected() > 0, nil
+}
+
+func (r *PostgresDataStore) Migrate(ctx context.Context) error {
+	const createTrackingTable = `
+		CREATE TABLE IF NOT EXISTS schema_migrations (
+			version    TEXT PRIMARY KEY,
+			applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		);`
+
+	if _, err := r.pool.Exec(ctx, createTrackingTable); err != nil {
+		return fmt.Errorf("create schema_migrations table: %w", err)
+	}
+
+	entries, err := fs.ReadDir(migrationsFS, "migrations")
+	if err != nil {
+		return fmt.Errorf("read embedded migrations: %w", err)
+	}
+
+	sort.Slice(entries, func(i, j int) bool {
+		return entries[i].Name() < entries[j].Name()
+	})
+
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		version := entry.Name()
+
+		var applied bool
+		err := r.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = $1)`, version).Scan(&applied)
+		if err != nil {
+			return fmt.Errorf("check migration %s: %w", version, err)
+		}
+		if applied {
+			continue
+		}
+
+		sqlBytes, err := migrationsFS.ReadFile("migrations/" + version)
+		if err != nil {
+			return fmt.Errorf("read migration %s: %w", version, err)
+		}
+
+		tx, err := r.pool.Begin(ctx)
+		if err != nil {
+			return fmt.Errorf("begin tx for migration %s: %w", version, err)
+		}
+
+		if _, err := tx.Exec(ctx, string(sqlBytes)); err != nil {
+			_ = tx.Rollback(ctx)
+			return fmt.Errorf("exec migration %s: %w", version, err)
+		}
+
+		if _, err := tx.Exec(ctx, `INSERT INTO schema_migrations (version) VALUES ($1)`, version); err != nil {
+			_ = tx.Rollback(ctx)
+			return fmt.Errorf("record migration %s: %w", version, err)
+		}
+
+		if err := tx.Commit(ctx); err != nil {
+			return fmt.Errorf("commit migration %s: %w", version, err)
+		}
+	}
+
+	return nil
 }
