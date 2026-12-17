@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qall-registry-client"
-version = "0.1.4"
+version = "0.1.5"
 description = "Qall registry client package"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,7 +20,9 @@ classifiers = [
 dependencies = [
     "dataclasses",
     "protobuf>=7.35.1",
-    "google-api-python-client",
+    "google-api-python-client>=2.198.0",
+    "grpcio>=1.84.0",
+    "grpcio-tools>=1.71.0",
 ]
 
 [tool.setuptools_scm]
