@@ -17,7 +17,7 @@ import (
 
 	"github.com/qall-project/qall-data/go/pkg/object"
 	"github.com/qall-project/qall-registry/client/go/pkg/api"
-	pb "github.com/qall-project/qall-registry/client/pkg/api/protobuf/registry_api_v1"
+	pb "github.com/qall-project/qall-registry/client/go/pkg/api/protobuf/registry_api_v1"
 )
 
 type fakeRegistryServer struct {
