@@ -1,22 +1,59 @@
-name: Deploy to PyPi
+name: Publish
 
 on:
-  workflow_run:
-    workflows: ["Block Registry Tests"]
-    types:
-      - completed
+  push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
-  publish:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    permissions:
-      contents: write
-      id-token: write
+  test:
+    uses: ./.github/workflows/test.yml
 
+  resolve-version:
+    name: Resolve package version
     runs-on: ubuntu-latest
+    needs: [test]
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      repo_tag: ${{ steps.version.outputs.repo_tag }}
+      go_tag: ${{ steps.version.outputs.go_tag }}
+      repo_tag_exists: ${{ steps.version.outputs.repo_tag_exists }}
+      go_tag_exists: ${{ steps.version.outputs.go_tag_exists }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
+      - name: Extract version from client/python/pyproject.toml
+        id: version
+        run: |
+          VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("client/python/pyproject.toml", "rb"))["project"]["version"])')
+          REPO_TAG="v${VERSION}"
+          GO_TAG="client/go/v${VERSION}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "repo_tag=${REPO_tag}" >> "$GITHUB_OUTPUT"
+          echo "go_tag=${GO_TAG}" >> "$GITHUB_OUTPUT"
+
+          if git rev-parse "refs/tags/${REPO_TAG}" >/dev/null 2>&1; then
+            echo "repo_tag_exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "repo_tag_exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if git rev-parse "refs/tags/${GO_TAG}" >/dev/null 2>&1; then
+            echo "go_tag_exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go_tag_exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish-python:
+    name: Publish Python package to PyPI
+    runs-on: ubuntu-latest
+    needs: [test, resolve-version]
+    permissions:
+      id-token: write
     defaults:
       run:
         working-directory: ./client/python
@@ -24,8 +61,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -37,28 +72,53 @@ jobs:
           python -m pip install --upgrade pip
           pip install build
 
-      - name: Get version
-        id: version
-        run: |
-          VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "Version: $VERSION"
-
       - name: Build package
-        run: python -m build --outdir ../dist
+        run: python -m build --outdir dist
 
       - name: Publish package to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           user: __token__
           password: ${{ secrets.PYPI_API_TOKEN }}
-          packages-dir: ./dist
+          packages-dir: client/python/dist/
+          skip-existing: true
 
-      - name: Create and push tag
+  tag-and-publish-go:
+    name: Tag release & publish Go client module
+    runs-on: ubuntu-latest
+    needs: [resolve-version, publish-python]
+    if: needs.resolve-version.outputs.repo_tag_exists != 'true' || needs.resolve-version.outputs.go_tag_exists != 'true'
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create and push missing tags
+        env:
+          REPO_TAG: ${{ needs.resolve-version.outputs.repo_tag }}
+          GO_TAG: ${{ needs.resolve-version.outputs.go_tag }}
+          REPO_TAG_EXISTS: ${{ needs.resolve-version.outputs.repo_tag_exists }}
+          GO_TAG_EXISTS: ${{ needs.resolve-version.outputs.go_tag_exists }}
         run: |
-          if git rev-parse "v${{ env.VERSION }}" >/dev/null 2>&1; then
-            echo "Tag v${{ env.VERSION }} already exists"
-          else
-            git tag "v${{ env.VERSION }}"
-            git push origin "v${{ env.VERSION }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ "${REPO_TAG_EXISTS}" != "true" ]; then
+            git tag -a "${REPO_TAG}" -m "Release ${REPO_TAG}"
+            git push origin "refs/tags/${REPO_TAG}"
           fi
+
+          if [ "${GO_TAG_EXISTS}" != "true" ]; then
+            git tag -a "${GO_TAG}" -m "Release ${GO_TAG}"
+            git push origin "refs/tags/${GO_TAG}"
+          fi
+
+      - name: Warm Go module proxy
+        env:
+          VERSION: ${{ needs.resolve-version.outputs.version }}
+        run: |
+          curl -fsSL "https://proxy.golang.org/github.com/qall-project/qall-registry/client/go/@v/v${VERSION}.info" || true

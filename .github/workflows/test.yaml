@@ -1,9 +1,16 @@
 name: Block Registry Tests
 
-on: [push]
+on:
+  push:
+    branches-ignore:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_call:
 
 jobs:
-  test:
+  test-server:
     name: Go Vet & Test (server)
     runs-on: ubuntu-latest
     defaults:
@@ -29,3 +36,63 @@ jobs:
 
       - name: Run all tests with race detector
         run: go test -race -v ./tests/...
+
+  test-client-go:
+    name: Go Vet & Test (client/go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./client/go
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: client/go/go.mod
+          cache: true
+          cache-dependency-path: client/go/go.sum
+
+      - name: Verify dependencies
+        run: go mod verify
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run all tests with race detector
+        run: go test -race -v ./...
+
+  test-client-python:
+    name: Python Build & Test (client/python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./client/python
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install build pytest
+          pip install -e .
+
+      - name: Run pytest
+        run: |
+          if [ -d tests ] && [ -n "$(find tests -name 'test_*.py' -print -quit)" ]; then
+            python -m pytest -v
+          else
+            echo "No Python tests found in client/python/tests yet, skipping pytest."
+          fi
+
+      - name: Verify package builds
+        run: python -m build --outdir dist
