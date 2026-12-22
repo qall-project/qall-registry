@@ -9,9 +9,9 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/qall-project/qall-data/go/pkg/object"
 	"github.com/qall-project/qall-registry/server/pkg/blockstore"
 	"github.com/qall-project/qall-registry/server/pkg/datastore"
-	"github.com/qall-project/qall-registry/server/pkg/object"
 
 	cid "github.com/ipfs/go-cid"
 	"github.com/ipld/go-ipld-prime/codec/dagcbor"

@@ -3,7 +3,7 @@ package datastore
 import (
 	"context"
 
-	"github.com/qall-project/qall-registry/server/pkg/object"
+	"github.com/qall-project/qall-data/go/pkg/object"
 )
 
 type DataStore interface {

@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/qall-project/qall-registry/server/pkg/object"
+	"github.com/qall-project/qall-data/go/pkg/object"
 )
 
 //go:embed migrations/*.sql

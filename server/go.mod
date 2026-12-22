@@ -9,10 +9,11 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.113.3
 	github.com/aws/smithy-go v1.28.1
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.29.0
-	github.com/ipfs/go-cid v0.6.1
-	github.com/ipld/go-ipld-prime v0.23.0
+	github.com/ipfs/go-cid v0.6.2
+	github.com/ipld/go-ipld-prime v0.24.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/multiformats/go-multihash v0.2.3
+	github.com/qall-project/qall-data/go v0.1.1
 	go.etcd.io/bbolt v1.4.3
 	golang.org/x/sync v0.22.0
 	google.golang.org/genproto v0.0.0-20210602131652-f16073e35f0c
@@ -45,11 +46,11 @@ require (
 	github.com/multiformats/go-base36 v0.2.0 // indirect
 	github.com/multiformats/go-multibase v0.3.0 // indirect
 	github.com/multiformats/go-varint v0.1.0 // indirect
-	github.com/polydawn/refmt v0.89.1-0.20231129105047-37766d95467a // indirect
+	github.com/polydawn/refmt v0.90.0 // indirect
 	github.com/spaolacci/murmur3 v1.1.0 // indirect
-	golang.org/x/crypto v0.50.0 // indirect
-	golang.org/x/net v0.52.0 // indirect
-	golang.org/x/sys v0.43.0 // indirect
+	golang.org/x/crypto v0.53.0 // indirect
+	golang.org/x/net v0.55.0 // indirect
+	golang.org/x/sys v0.46.0 // indirect
 	golang.org/x/text v0.41.0 // indirect
 	lukechampine.com/blake3 v1.1.6 // indirect
 )

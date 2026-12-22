@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/qall-project/qall-registry/server/pkg/object"
+	"github.com/qall-project/qall-data/go/pkg/object"
 
 	"go.etcd.io/bbolt"
 )

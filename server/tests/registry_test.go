@@ -12,10 +12,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/qall-project/qall-data/go/pkg/object"
 	bs "github.com/qall-project/qall-registry/server/pkg/blockstore"
 	"github.com/qall-project/qall-registry/server/pkg/core"
 	ds "github.com/qall-project/qall-registry/server/pkg/datastore"
-	"github.com/qall-project/qall-registry/server/pkg/object"
 
 	"github.com/ipfs/go-cid"
 	"github.com/ipld/go-ipld-prime/codec/dagcbor"

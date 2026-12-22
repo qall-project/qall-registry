@@ -6,7 +6,7 @@ import (
 	"log"
 	"strings"
 
-	"github.com/qall-project/qall-registry/server/pkg/object"
+	"github.com/qall-project/qall-data/go/pkg/object"
 )
 
 func (c *RegistryCore) ListTags(ctx context.Context, name string) ([]object.Tag, error) {

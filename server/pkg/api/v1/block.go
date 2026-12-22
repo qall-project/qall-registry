@@ -3,8 +3,8 @@ package v1
 import (
 	"context"
 
+	"github.com/qall-project/qall-data/go/pkg/object"
 	pb "github.com/qall-project/qall-registry/server/pkg/api/protobuf/registry_api_v1"
-	"github.com/qall-project/qall-registry/server/pkg/object"
 )
 
 func (s *Service) Check(ctx context.Context, req *pb.CheckRequest) (*pb.CheckResponse, error) {
