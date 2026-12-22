@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from qall_registry_client.v1.objects import Block, Tag
+from qall_data import Block, Tag
 
 
 class RegistryClient(ABC):

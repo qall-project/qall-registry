@@ -16,11 +16,12 @@ from __future__ import annotations
 import grpc
 from typing import Optional, List
 
+from qall_data import Block, Tag
+
 import qall_registry_client.v1.client.protobuf.registry_api_v1.registry_api_v1_pb2 as pb2
 import qall_registry_client.v1.client.protobuf.registry_api_v1.registry_api_v1_pb2_grpc as pb2_grpc
 
 from qall_registry_client.v1.client.base import RegistryClient
-from qall_registry_client.v1.objects import Block, Tag
 
 
 class GrpcRegistryClient(RegistryClient):
