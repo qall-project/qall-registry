@@ -11,19 +11,20 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+
 import concurrent.futures
 import os
 import random
 import string
 import threading
 import uuid
-from typing import Dict, List
+from typing import Callable, Dict, List
 
 import pytest
 
 import qall_registry_client.v1 as registry
 from qall_data.codec import DEFAULT_CODEC
-from qall_data import Block, Tag, TaskEnvironment, TaskNode, TaskPayload
+from qall_data.object import Block, Tag, TaskEnvironment, TaskNode, TaskPayload
 from qall_registry_client.v1 import GrpcRegistryClient, RegistryClient
 
 
@@ -121,6 +122,34 @@ def make_task_payload(code: str | None = None) -> TaskPayload:
     )
 
 
+def make_codec_check(codec) -> Callable[[bytes, str], bool]:
+    def _check(data: bytes, expected_hash: str) -> bool:
+        try:
+            decoded = codec.decode(data)
+            computed_hash, computed_data = codec.encode(decoded)
+            return computed_data == data and computed_hash == expected_hash
+        except Exception:
+            return False
+
+    return _check
+
+
+def extract_task_refs(decoded: dict) -> list[str]:
+    if not isinstance(decoded, dict) or decoded.get("type") != "task_node":
+        return []
+
+    refs: list[str] = []
+    payload_hash = decoded.get("payload_hash")
+    if isinstance(payload_hash, str) and payload_hash:
+        refs.append(payload_hash)
+
+    children = decoded.get("children")
+    if isinstance(children, dict):
+        refs.extend(h for h in children.values() if isinstance(h, str) and h)
+
+    return refs
+
+
 def test_pipeline_push_deduplicates_via_server_check(test_env):
     server, codec = test_env
     wf_name = unique_name("vqe_chemistry")
@@ -134,37 +163,36 @@ def test_pipeline_push_deduplicates_via_server_check(test_env):
     res1 = registry.push(
         name=wf_name,
         version="v1.0.0",
-        payloads=[payload],
-        nodes=[node],
+        blocks=[p_blk, n_blk],
         root_hash=n_blk.hash,
         client=server,
-        codec=codec,
     )
 
+    assert res1.tag_uri == f"{wf_name}:v1.0.0"
     assert res1.total_blocks_count == 2
-    assert len(res1.uploaded_blocks) == 2
+    assert set(res1.uploaded_blocks) == {p_blk.hash, n_blk.hash}
     assert server.resolve(wf_name, "latest") == n_blk.hash
     assert registry.resolve(server, wf_name, "latest") == n_blk.hash
     assert registry.resolve(server, wf_name) == n_blk.hash
     assert registry.resolve(server, f"{wf_name}:latest") == n_blk.hash
 
-    # Pushing the exact same DAG under a new tag must upload 0 blocks.
+    # Pushing the exact same blocks under a new tag must upload 0 blocks.
     res2 = registry.push(
         name=wf_name,
         version="v1.0.1",
-        payloads=[payload],
-        nodes=[node],
+        blocks=[p_blk, n_blk],
         root_hash=n_blk.hash,
         client=server,
-        codec=codec,
     )
 
+    assert res2.tag_uri == f"{wf_name}:v1.0.1"
     assert res2.total_blocks_count == 2
-    assert len(res2.uploaded_blocks) == 0
+    assert res2.uploaded_blocks == []
 
 
-def test_pull_and_complete_object_deserialization(test_env):
+def test_pull_with_and_without_next_get(test_env):
     server, codec = test_env
+    codec_check = make_codec_check(codec)
     wf_name = unique_name("analog_algo")
 
     payload = make_task_payload()
@@ -175,14 +203,76 @@ def test_pull_and_complete_object_deserialization(test_env):
     server.push([p_blk, n_blk])
     server.tag(Tag(name=wf_name, version="v2.0", root_hash=n_blk.hash))
 
+    # Without next_get, pull only fetches the root block.
+    root_only = registry.pull(
+        client=server,
+        codec_check=codec_check,
+        codec_decode=codec.decode,
+        name=wf_name,
+        version="v2.0",
+    )
+    assert root_only.root_hash == n_blk.hash
+    assert root_only.total_blocks_count == 1
+    assert root_only.downloaded_blocks == [n_blk.hash]
+    assert root_only.error is None
+
+    # With next_get, pull traverses the DAG and callers decode blocks themselves.
     pull_result = registry.pull(
-        client=server, name=wf_name, version="v2.0", codec=codec
+        client=server,
+        codec_check=codec_check,
+        codec_decode=codec.decode,
+        name=wf_name,
+        version="v2.0",
+        next_get=extract_task_refs,
     )
 
+    assert pull_result.root_hash == n_blk.hash
     assert pull_result.total_blocks_count == 2
-    assert len(pull_result.downloaded_blocks) == 2
-    assert isinstance(pull_result.nodes[0], TaskNode)
-    assert isinstance(pull_result.payloads[0], TaskPayload)
+    assert set(pull_result.downloaded_blocks) == {n_blk.hash, p_blk.hash}
+    assert pull_result.error is None
+    assert [b.hash for b in pull_result.blocks] == sorted([n_blk.hash, p_blk.hash])
+
+    blocks_by_hash = {b.hash: b for b in pull_result.blocks}
+    decoded_node = TaskNode.from_block(blocks_by_hash[n_blk.hash], codec)
+    decoded_payload = TaskPayload.from_block(blocks_by_hash[p_blk.hash], codec)
+    assert decoded_node.payload_hash == p_blk.hash
+    assert decoded_payload.code == payload.code
+
+
+def test_get_empty_hashes_and_fallback(test_env):
+    server, codec = test_env
+    codec_check = make_codec_check(codec)
+
+    empty_res = registry.get(
+        hashes=[],
+        codec_check=codec_check,
+        codec_decode=codec.decode,
+        client=server,
+    )
+    assert empty_res.blocks == []
+    assert empty_res.downloaded_blocks == []
+    assert empty_res.total_blocks_count == 0
+
+    # Block exists only in fallback source, never pushed to server.
+    fallback_blk = make_task_payload().to_block(codec)
+    fallback_calls: list[list[str]] = []
+
+    def _fallback_get(missing: list[str]) -> list[Block]:
+        fallback_calls.append(missing)
+        return [fallback_blk] if fallback_blk.hash in missing else []
+
+    res = registry.get(
+        hashes=[fallback_blk.hash],
+        codec_check=codec_check,
+        codec_decode=codec.decode,
+        client=server,
+        fallback_get=_fallback_get,
+    )
+
+    assert fallback_calls == [[fallback_blk.hash]]
+    assert res.total_blocks_count == 1
+    assert res.downloaded_blocks == [fallback_blk.hash]
+    assert res.blocks == [fallback_blk]
 
 
 def test_get_with_corrupted_server_response_must_fail(test_env):
@@ -197,13 +287,19 @@ def test_get_with_corrupted_server_response_must_fail(test_env):
     server.blocks[v_blk.hash] = b"CORRUPTED_BIN_DATA_INJECTED_DURING_TRANSIT"
 
     with pytest.raises(ValueError) as exc_info:
-        registry.get(client=server, hashes=[v_blk.hash], codec=codec)
+        registry.get(
+            hashes=[v_blk.hash],
+            codec_check=make_codec_check(codec),
+            codec_decode=codec.decode,
+            client=server,
+        )
 
     assert "Cryptographic integrity violation" in str(exc_info.value)
 
 
-def test_pipeline_partial_modification_delta_push(test_env):
+def test_pipeline_partial_modification_delta_push_and_recursive_get(test_env):
     server, codec = test_env
+    codec_check = make_codec_check(codec)
     wf_name = unique_name("partial_update_wf")
 
     shared_payload = make_task_payload(code=gen_random_code())
@@ -222,17 +318,15 @@ def test_pipeline_partial_modification_delta_push(test_env):
     res_v1 = registry.push(
         name=wf_name,
         version="v1.0.0",
+        blocks=[shared_p_blk, shared_n_blk, r1_p_blk, r1_n_blk],
         root_hash=r1_n_blk.hash,
-        payloads=[shared_payload, root_payload_v1],
-        nodes=[shared_node, root_node_v1],
         client=server,
-        codec=codec,
     )
 
     assert res_v1.total_blocks_count == 4
     assert len(res_v1.uploaded_blocks) == 4
 
-    # Only the root payload and root node change; the shared child subgraph stays intact.
+    # Only root payload and root node change; shared child subgraph stays intact.
     root_payload_v2 = make_task_payload(code=f"{root_payload_v1.code}\n# updated")
     r2_p_blk = root_payload_v2.to_block(codec)
     root_node_v2 = TaskNode(
@@ -244,37 +338,48 @@ def test_pipeline_partial_modification_delta_push(test_env):
     res_v2 = registry.push(
         name=wf_name,
         version="v2.0.0",
+        blocks=[shared_p_blk, shared_n_blk, r2_p_blk, r2_n_blk],
         root_hash=r2_n_blk.hash,
-        payloads=[shared_payload, root_payload_v2],
-        nodes=[shared_node, root_node_v2],
         client=server,
-        codec=codec,
     )
 
     assert res_v2.total_blocks_count == 4
-    assert len(res_v2.uploaded_blocks) == 2
+    assert set(res_v2.uploaded_blocks) == {r2_p_blk.hash, r2_n_blk.hash}
+
+    # Verify multi-hop recursive traversal (root_v2 -> child + payload_v2 -> shared payload).
+    fetched = registry.get(
+        hashes=[r2_n_blk.hash],
+        codec_check=codec_check,
+        codec_decode=codec.decode,
+        client=server,
+        next_get=extract_task_refs,
+    )
+    assert fetched.total_blocks_count == 4
+    assert {b.hash for b in fetched.blocks} == {
+        shared_p_blk.hash,
+        shared_n_blk.hash,
+        r2_p_blk.hash,
+        r2_n_blk.hash,
+    }
 
 
 def test_tag_latest_overwriting_lifecycle(test_env):
     server, codec = test_env
     wf_name = unique_name("rollover_wf")
 
-    p_v1 = make_task_payload(code="def root(): return 'A'")
-    p1_blk = p_v1.to_block(codec)
+    p1_blk = make_task_payload(code="def root(): return 'A'").to_block(codec)
     n1_blk = TaskNode(payload_hash=p1_blk.hash).to_block(codec)
     server.push([p1_blk, n1_blk])
     server.tag(Tag(name=wf_name, version="v1.0.0", root_hash=n1_blk.hash))
     assert server.resolve(wf_name, "latest") == n1_blk.hash
 
-    p_v2 = make_task_payload(code="def root(): return 'B'")
-    p2_blk = p_v2.to_block(codec)
+    p2_blk = make_task_payload(code="def root(): return 'B'").to_block(codec)
     n2_blk = TaskNode(payload_hash=p2_blk.hash).to_block(codec)
     server.push([p2_blk, n2_blk])
     server.tag(Tag(name=wf_name, version="v2.0.0", root_hash=n2_blk.hash))
     assert server.resolve(wf_name, "latest") == n2_blk.hash
 
-    p_v1_fix = make_task_payload(code="def root(): return 'A_fixed'")
-    p3_blk = p_v1_fix.to_block(codec)
+    p3_blk = make_task_payload(code="def root(): return 'A_fixed'").to_block(codec)
     n3_blk = TaskNode(payload_hash=p3_blk.hash).to_block(codec)
     server.push([p3_blk, n3_blk])
     server.tag(Tag(name=wf_name, version="v1.0.1", root_hash=n3_blk.hash))
@@ -283,6 +388,7 @@ def test_tag_latest_overwriting_lifecycle(test_env):
 
 def test_workflow_complete_lifecycle_stateless(test_env):
     server, codec = test_env
+    codec_check = make_codec_check(codec)
     wf_name = unique_name("vqe_stateless_pipeline")
 
     payload = make_task_payload()
@@ -293,45 +399,53 @@ def test_workflow_complete_lifecycle_stateless(test_env):
     push_res = registry.push(
         name=wf_name,
         version="v1.0.0",
-        payloads=[payload],
-        nodes=[node],
+        blocks=[p_blk, n_blk],
         root_hash=n_blk.hash,
         client=server,
-        codec=codec,
     )
+    assert push_res.tag_uri == f"{wf_name}:v1.0.0"
     assert push_res.total_blocks_count == 2
-    assert len(push_res.uploaded_blocks) == 2
+    assert set(push_res.uploaded_blocks) == {p_blk.hash, n_blk.hash}
 
     resolved_root = registry.resolve(client=server, name=wf_name, version="v1.0.0")
     assert resolved_root == n_blk.hash
 
     get_res = registry.get(
-        client=server, hashes=[resolved_root], recursive=True, codec=codec
+        hashes=[resolved_root],
+        codec_check=codec_check,
+        codec_decode=codec.decode,
+        client=server,
+        next_get=extract_task_refs,
     )
     assert get_res.total_blocks_count == 2
-    assert len(get_res.downloaded_blocks) == 2
+    assert set(get_res.downloaded_blocks) == {p_blk.hash, n_blk.hash}
     assert any(b.hash == p_blk.hash for b in get_res.blocks)
 
     pull_res = registry.pull(
         client=server,
+        codec_check=codec_check,
+        codec_decode=codec.decode,
         name=wf_name,
         version="latest",
-        codec=codec,
+        next_get=extract_task_refs,
     )
+    assert pull_res.root_hash == n_blk.hash
     assert pull_res.total_blocks_count == 2
-    assert len(pull_res.downloaded_blocks) == 2
-    assert len(pull_res.nodes) == 1
-    assert len(pull_res.payloads) == 1
-    assert isinstance(pull_res.nodes[0], TaskNode)
-    assert isinstance(pull_res.payloads[0], TaskPayload)
+    assert set(pull_res.downloaded_blocks) == {p_blk.hash, n_blk.hash}
+    assert pull_res.error is None
+
+    blocks_by_hash = {b.hash: b for b in pull_res.blocks}
+    assert isinstance(TaskNode.from_block(blocks_by_hash[n_blk.hash], codec), TaskNode)
+    assert isinstance(
+        TaskPayload.from_block(blocks_by_hash[p_blk.hash], codec), TaskPayload
+    )
 
 
 def test_workflow_tag_management_stateless(test_env):
     server, codec = test_env
     wf_name = unique_name("tag_admin_wf")
 
-    payload = make_task_payload()
-    p_blk = payload.to_block(codec)
+    p_blk = make_task_payload().to_block(codec)
     n_blk = TaskNode(payload_hash=p_blk.hash).to_block(codec)
     server.push([p_blk, n_blk])
 
