@@ -19,7 +19,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: ./client
+        working-directory: ./client/python
 
     steps:
       - name: Checkout repository

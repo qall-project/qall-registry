@@ -4,7 +4,7 @@ TMP_OPENAPI_FILENAME=openapi.yaml
 
 REGISTRY_FILENAME=registry-api-v1.proto
 REGISTRY_SERVER_RELATIVE_PATH=../server/pkg/server/protobuf/registry_api_v1
-REGISTRY_CLIENT_RELATIVE_PATH=../client/qall_registry_client/v1/client/protobuf/registry_api_v1
+REGISTRY_PY_CLIENT_RELATIVE_PATH=../client/python/qall_registry_client/v1/client/protobuf/registry_api_v1
 
 define generate_openapi # 1: input_dir, 2: filename
 	mkdir -p ${OPENAPI_DIR}/
@@ -36,9 +36,10 @@ endef
 registry:
 	$(call generate_openapi,${PROTOBUF_DIR},${REGISTRY_FILENAME}) # openapi
 	$(call generate_go,${PROTOBUF_DIR},${REGISTRY_FILENAME},${REGISTRY_SERVER_RELATIVE_PATH}) # server
-	$(call generate_python,${PROTOBUF_DIR},${REGISTRY_FILENAME},${REGISTRY_CLIENT_RELATIVE_PATH}) # client
+	$(call generate_python,${PROTOBUF_DIR},${REGISTRY_FILENAME},${REGISTRY_PY_CLIENT_RELATIVE_PATH}) # client
 	sed -i "s/import registry_api_v1_pb2/import qall_registry_client.v1.client.protobuf.registry_api_v1.registry_api_v1_pb2/" ${REGISTRY_CLIENT_RELATIVE_PATH}/registry_api_v1_pb2_grpc.py
 	black ${REGISTRY_CLIENT_RELATIVE_PATH}/
+# 	$(call generate_go,${PROTOBUF_DIR},${REGISTRY_FILENAME},${REGISTRY_GO_CLIENT_RELATIVE_PATH}) # server
 
 install:
 	go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
@@ -50,7 +51,8 @@ install:
 
 clean:
 	rm -rf ${REGISTRY_SERVER_RELATIVE_PATH}/*.go
-	rm -rf ${REGISTRY_CLIENT_RELATIVE_PATH}/*.py
+	rm -rf ${REGISTRY_PY_CLIENT_RELATIVE_PATH}/*.py
+# 	rm -rf ${REGISTRY_GO_CLIENT_RELATIVE_PATH}/*.py
 	rm -rf ${OPENAPI_DIR}/*.yaml
 
 all: registry
