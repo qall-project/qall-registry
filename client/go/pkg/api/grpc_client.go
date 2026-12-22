@@ -1,4 +1,4 @@
-package registry
+package api
 
 import (
 	"context"
@@ -14,7 +14,7 @@ import (
 	"google.golang.org/grpc/metadata"
 
 	"github.com/qall-project/qall-data/go/pkg/object"
-	pb "github.com/qall-project/qall-registry/server/pkg/api/protobuf/registry_api_v1"
+	pb "github.com/qall-project/qall-registry/client/pkg/api/protobuf/registry_api_v1"
 )
 
 var _ RegistryClient = (*GrpcRegistryClient)(nil)

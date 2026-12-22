@@ -19,12 +19,11 @@ _sym_db = _symbol_database.Default()
 
 
 from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
-from google.protobuf import wrappers_pb2 as google_dot_protobuf_dot_wrappers__pb2
 from google.api import annotations_pb2 as google_dot_api_dot_annotations__pb2
 
 
 DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(
-    b'\n\x15registry-api-v1.proto\x12\x0fregistry_api_v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x1cgoogle/api/annotations.proto"#\n\x05\x42lock\x12\x0c\n\x04hash\x18\x01 \x01(\t\x12\x0c\n\x04\x64\x61ta\x18\x02 \x01(\x0c"7\n\x03Tag\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07version\x18\x02 \x01(\t\x12\x11\n\troot_hash\x18\x03 \x01(\t"-\n\x0cRegistryInfo\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07version\x18\x02 \x01(\t"\x1e\n\x0c\x43heckRequest\x12\x0e\n\x06hashes\x18\x01 \x03(\t"<\n\rCheckResponse\x12\x16\n\x0emissing_hashes\x18\x01 \x03(\t\x12\x13\n\x0btotal_count\x18\x02 \x01(\x05"5\n\x0bPushRequest\x12&\n\x06\x62locks\x18\x01 \x03(\x0b\x32\x16.registry_api_v1.Block",\n\x0cPushResponse\x12\x1c\n\x14written_blocks_count\x18\x01 \x01(\x05"\x1c\n\nGetRequest\x12\x0e\n\x06hashes\x18\x01 \x03(\t"J\n\x0bGetResponse\x12&\n\x06\x62locks\x18\x01 \x03(\x0b\x32\x16.registry_api_v1.Block\x12\x13\n\x0btotal_count\x18\x02 \x01(\x05"/\n\nTagRequest\x12!\n\x03tag\x18\x01 \x01(\x0b\x32\x14.registry_api_v1.Tag"\x1a\n\x0bTagResponse\x12\x0b\n\x03uri\x18\x01 \x01(\t"/\n\x0eResolveRequest\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07version\x18\x02 \x01(\t"$\n\x0fResolveResponse\x12\x11\n\troot_hash\x18\x01 \x01(\t"\x1f\n\x0fListTagsRequest\x12\x0c\n\x04name\x18\x01 \x01(\t"K\n\x10ListTagsResponse\x12"\n\x04tags\x18\x01 \x03(\x0b\x32\x14.registry_api_v1.Tag\x12\x13\n\x0btotal_count\x18\x02 \x01(\x05"-\n\x0cUntagRequest\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07version\x18\x02 \x01(\t" \n\rUntagResponse\x12\x0f\n\x07\x64\x65leted\x18\x01 \x01(\x08\x32\x89\x06\n\x03\x41pi\x12T\n\x0eGetServiceInfo\x12\x16.google.protobuf.Empty\x1a\x1d.registry_api_v1.RegistryInfo"\x0b\x82\xd3\xe4\x93\x02\x05\x12\x03/v1\x12\x63\n\x05\x43heck\x12\x1d.registry_api_v1.CheckRequest\x1a\x1e.registry_api_v1.CheckResponse"\x1b\x82\xd3\xe4\x93\x02\x15"\x10/v1/blocks/check:\x01*\x12W\n\x04Push\x12\x1c.registry_api_v1.PushRequest\x1a\x1d.registry_api_v1.PushResponse"\x12\x82\xd3\xe4\x93\x02\x0c"\n/v1/blocks\x12T\n\x03Get\x12\x1b.registry_api_v1.GetRequest\x1a\x1c.registry_api_v1.GetResponse"\x12\x82\xd3\xe4\x93\x02\x0c\x12\n/v1/blocks\x12R\n\x03Tag\x12\x1b.registry_api_v1.TagRequest\x1a\x1c.registry_api_v1.TagResponse"\x10\x82\xd3\xe4\x93\x02\n"\x08/v1/tags\x12o\n\x07Resolve\x12\x1f.registry_api_v1.ResolveRequest\x1a .registry_api_v1.ResolveResponse"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/tags/{name}/{version}\x12h\n\x08ListTags\x12 .registry_api_v1.ListTagsRequest\x1a!.registry_api_v1.ListTagsResponse"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/v1/tags/{name}\x12i\n\x05Untag\x12\x1d.registry_api_v1.UntagRequest\x1a\x1e.registry_api_v1.UntagResponse"!\x82\xd3\xe4\x93\x02\x1b*\x19/v1/tags/{name}/{version}B*Z(internal/server/protobuf/registry_api_v1b\x06proto3'
+    b'\n\x15registry-api-v1.proto\x12\x0fregistry_api_v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1cgoogle/api/annotations.proto"#\n\x05\x42lock\x12\x0c\n\x04hash\x18\x01 \x01(\t\x12\x0c\n\x04\x64\x61ta\x18\x02 \x01(\x0c"7\n\x03Tag\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07version\x18\x02 \x01(\t\x12\x11\n\troot_hash\x18\x03 \x01(\t"-\n\x0cRegistryInfo\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07version\x18\x02 \x01(\t"\x1e\n\x0c\x43heckRequest\x12\x0e\n\x06hashes\x18\x01 \x03(\t"<\n\rCheckResponse\x12\x16\n\x0emissing_hashes\x18\x01 \x03(\t\x12\x13\n\x0btotal_count\x18\x02 \x01(\x05"5\n\x0bPushRequest\x12&\n\x06\x62locks\x18\x01 \x03(\x0b\x32\x16.registry_api_v1.Block",\n\x0cPushResponse\x12\x1c\n\x14written_blocks_count\x18\x01 \x01(\x05"\x1c\n\nGetRequest\x12\x0e\n\x06hashes\x18\x01 \x03(\t"J\n\x0bGetResponse\x12&\n\x06\x62locks\x18\x01 \x03(\x0b\x32\x16.registry_api_v1.Block\x12\x13\n\x0btotal_count\x18\x02 \x01(\x05"/\n\nTagRequest\x12!\n\x03tag\x18\x01 \x01(\x0b\x32\x14.registry_api_v1.Tag"\x1a\n\x0bTagResponse\x12\x0b\n\x03uri\x18\x01 \x01(\t"/\n\x0eResolveRequest\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07version\x18\x02 \x01(\t"$\n\x0fResolveResponse\x12\x11\n\troot_hash\x18\x01 \x01(\t"\x1f\n\x0fListTagsRequest\x12\x0c\n\x04name\x18\x01 \x01(\t"K\n\x10ListTagsResponse\x12"\n\x04tags\x18\x01 \x03(\x0b\x32\x14.registry_api_v1.Tag\x12\x13\n\x0btotal_count\x18\x02 \x01(\x05"-\n\x0cUntagRequest\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07version\x18\x02 \x01(\t" \n\rUntagResponse\x12\x0f\n\x07\x64\x65leted\x18\x01 \x01(\x08\x32\x89\x06\n\x03\x41pi\x12T\n\x0eGetServiceInfo\x12\x16.google.protobuf.Empty\x1a\x1d.registry_api_v1.RegistryInfo"\x0b\x82\xd3\xe4\x93\x02\x05\x12\x03/v1\x12\x63\n\x05\x43heck\x12\x1d.registry_api_v1.CheckRequest\x1a\x1e.registry_api_v1.CheckResponse"\x1b\x82\xd3\xe4\x93\x02\x15"\x10/v1/blocks/check:\x01*\x12W\n\x04Push\x12\x1c.registry_api_v1.PushRequest\x1a\x1d.registry_api_v1.PushResponse"\x12\x82\xd3\xe4\x93\x02\x0c"\n/v1/blocks\x12T\n\x03Get\x12\x1b.registry_api_v1.GetRequest\x1a\x1c.registry_api_v1.GetResponse"\x12\x82\xd3\xe4\x93\x02\x0c\x12\n/v1/blocks\x12R\n\x03Tag\x12\x1b.registry_api_v1.TagRequest\x1a\x1c.registry_api_v1.TagResponse"\x10\x82\xd3\xe4\x93\x02\n"\x08/v1/tags\x12o\n\x07Resolve\x12\x1f.registry_api_v1.ResolveRequest\x1a .registry_api_v1.ResolveResponse"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/tags/{name}/{version}\x12h\n\x08ListTags\x12 .registry_api_v1.ListTagsRequest\x1a!.registry_api_v1.ListTagsResponse"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/v1/tags/{name}\x12i\n\x05Untag\x12\x1d.registry_api_v1.UntagRequest\x1a\x1e.registry_api_v1.UntagResponse"!\x82\xd3\xe4\x93\x02\x1b*\x19/v1/tags/{name}/{version}B"Z pkg/api/protobuf/registry_api_v1b\x06proto3'
 )
 
 _globals = globals()
@@ -32,9 +31,7 @@ _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, "registry_api_v1_pb2", _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
     _globals["DESCRIPTOR"]._loaded_options = None
-    _globals["DESCRIPTOR"]._serialized_options = (
-        b"Z(internal/server/protobuf/registry_api_v1"
-    )
+    _globals["DESCRIPTOR"]._serialized_options = b"Z pkg/api/protobuf/registry_api_v1"
     _globals["_API"].methods_by_name["GetServiceInfo"]._loaded_options = None
     _globals["_API"].methods_by_name[
         "GetServiceInfo"
@@ -67,40 +64,40 @@ if not _descriptor._USE_C_DESCRIPTORS:
     _globals["_API"].methods_by_name[
         "Untag"
     ]._serialized_options = b"\202\323\344\223\002\033*\031/v1/tags/{name}/{version}"
-    _globals["_BLOCK"]._serialized_start = 133
-    _globals["_BLOCK"]._serialized_end = 168
-    _globals["_TAG"]._serialized_start = 170
-    _globals["_TAG"]._serialized_end = 225
-    _globals["_REGISTRYINFO"]._serialized_start = 227
-    _globals["_REGISTRYINFO"]._serialized_end = 272
-    _globals["_CHECKREQUEST"]._serialized_start = 274
-    _globals["_CHECKREQUEST"]._serialized_end = 304
-    _globals["_CHECKRESPONSE"]._serialized_start = 306
-    _globals["_CHECKRESPONSE"]._serialized_end = 366
-    _globals["_PUSHREQUEST"]._serialized_start = 368
-    _globals["_PUSHREQUEST"]._serialized_end = 421
-    _globals["_PUSHRESPONSE"]._serialized_start = 423
-    _globals["_PUSHRESPONSE"]._serialized_end = 467
-    _globals["_GETREQUEST"]._serialized_start = 469
-    _globals["_GETREQUEST"]._serialized_end = 497
-    _globals["_GETRESPONSE"]._serialized_start = 499
-    _globals["_GETRESPONSE"]._serialized_end = 573
-    _globals["_TAGREQUEST"]._serialized_start = 575
-    _globals["_TAGREQUEST"]._serialized_end = 622
-    _globals["_TAGRESPONSE"]._serialized_start = 624
-    _globals["_TAGRESPONSE"]._serialized_end = 650
-    _globals["_RESOLVEREQUEST"]._serialized_start = 652
-    _globals["_RESOLVEREQUEST"]._serialized_end = 699
-    _globals["_RESOLVERESPONSE"]._serialized_start = 701
-    _globals["_RESOLVERESPONSE"]._serialized_end = 737
-    _globals["_LISTTAGSREQUEST"]._serialized_start = 739
-    _globals["_LISTTAGSREQUEST"]._serialized_end = 770
-    _globals["_LISTTAGSRESPONSE"]._serialized_start = 772
-    _globals["_LISTTAGSRESPONSE"]._serialized_end = 847
-    _globals["_UNTAGREQUEST"]._serialized_start = 849
-    _globals["_UNTAGREQUEST"]._serialized_end = 894
-    _globals["_UNTAGRESPONSE"]._serialized_start = 896
-    _globals["_UNTAGRESPONSE"]._serialized_end = 928
-    _globals["_API"]._serialized_start = 931
-    _globals["_API"]._serialized_end = 1708
+    _globals["_BLOCK"]._serialized_start = 101
+    _globals["_BLOCK"]._serialized_end = 136
+    _globals["_TAG"]._serialized_start = 138
+    _globals["_TAG"]._serialized_end = 193
+    _globals["_REGISTRYINFO"]._serialized_start = 195
+    _globals["_REGISTRYINFO"]._serialized_end = 240
+    _globals["_CHECKREQUEST"]._serialized_start = 242
+    _globals["_CHECKREQUEST"]._serialized_end = 272
+    _globals["_CHECKRESPONSE"]._serialized_start = 274
+    _globals["_CHECKRESPONSE"]._serialized_end = 334
+    _globals["_PUSHREQUEST"]._serialized_start = 336
+    _globals["_PUSHREQUEST"]._serialized_end = 389
+    _globals["_PUSHRESPONSE"]._serialized_start = 391
+    _globals["_PUSHRESPONSE"]._serialized_end = 435
+    _globals["_GETREQUEST"]._serialized_start = 437
+    _globals["_GETREQUEST"]._serialized_end = 465
+    _globals["_GETRESPONSE"]._serialized_start = 467
+    _globals["_GETRESPONSE"]._serialized_end = 541
+    _globals["_TAGREQUEST"]._serialized_start = 543
+    _globals["_TAGREQUEST"]._serialized_end = 590
+    _globals["_TAGRESPONSE"]._serialized_start = 592
+    _globals["_TAGRESPONSE"]._serialized_end = 618
+    _globals["_RESOLVEREQUEST"]._serialized_start = 620
+    _globals["_RESOLVEREQUEST"]._serialized_end = 667
+    _globals["_RESOLVERESPONSE"]._serialized_start = 669
+    _globals["_RESOLVERESPONSE"]._serialized_end = 705
+    _globals["_LISTTAGSREQUEST"]._serialized_start = 707
+    _globals["_LISTTAGSREQUEST"]._serialized_end = 738
+    _globals["_LISTTAGSRESPONSE"]._serialized_start = 740
+    _globals["_LISTTAGSRESPONSE"]._serialized_end = 815
+    _globals["_UNTAGREQUEST"]._serialized_start = 817
+    _globals["_UNTAGREQUEST"]._serialized_end = 862
+    _globals["_UNTAGRESPONSE"]._serialized_start = 864
+    _globals["_UNTAGRESPONSE"]._serialized_end = 896
+    _globals["_API"]._serialized_start = 899
+    _globals["_API"]._serialized_end = 1676
 # @@protoc_insertion_point(module_scope)

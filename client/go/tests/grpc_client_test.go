@@ -16,8 +16,8 @@ import (
 	"google.golang.org/grpc/test/bufconn"
 
 	"github.com/qall-project/qall-data/go/pkg/object"
-	"github.com/qall-project/qall-registry/client/go/pkg/client"
-	pb "github.com/qall-project/qall-registry/server/pkg/api/protobuf/registry_api_v1"
+	"github.com/qall-project/qall-registry/client/go/pkg/api"
+	pb "github.com/qall-project/qall-registry/client/pkg/api/protobuf/registry_api_v1"
 )
 
 type fakeRegistryServer struct {
@@ -176,7 +176,7 @@ func startTestServer(t *testing.T) (*fakeRegistryServer, *grpc.ClientConn) {
 func TestGrpcRegistryClient_FullLifecycleAndPing(t *testing.T) {
 	_, conn := startTestServer(t)
 
-	c, err := client.NewGrpcRegistryClient(client.Config{Conn: conn})
+	c, err := registry.NewGrpcRegistryClient(registry.Config{Conn: conn})
 	if err != nil {
 		t.Fatalf("NewGrpcRegistryClient failed: %v", err)
 	}
@@ -212,7 +212,7 @@ func TestGrpcRegistryClient_FullLifecycleAndPing(t *testing.T) {
 		t.Fatalf("GetBlock failed: data=%q err=%v", string(data), err)
 	}
 
-	if _, err := c.GetBlock(ctx, "bafyreimissing"); !errors.Is(err, client.ErrBlockNotFound) {
+	if _, err := c.GetBlock(ctx, "bafyreimissing"); !errors.Is(err, registry.ErrBlockNotFound) {
 		t.Fatalf("expected ErrBlockNotFound, got %v", err)
 	}
 
@@ -243,10 +243,10 @@ func TestGrpcRegistryClient_AuthAndNamespaceMetadata(t *testing.T) {
 	ctx := context.Background()
 
 	// 1. Bearer token + namespace
-	cBearer, err := client.NewGrpcRegistryClient(client.Config{
+	cBearer, err := registry.NewGrpcRegistryClient(registry.Config{
 		Conn:      conn,
 		Namespace: "team-quantum",
-		Auth:      &client.BlockRegistryAuth{Token: "secret-tok"},
+		Auth:      &registry.BlockRegistryAuth{Token: "secret-tok"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -259,7 +259,7 @@ func TestGrpcRegistryClient_AuthAndNamespaceMetadata(t *testing.T) {
 	if got := fake.lastMD.Get("authorization"); !slices.Equal(got, []string{"Bearer secret-tok"}) {
 		t.Fatalf("expected Bearer auth header, got %v", got)
 	}
-	if got := fake.lastMD.Get(client.HeaderNamespace); !slices.Equal(got, []string{"team-quantum"}) {
+	if got := fake.lastMD.Get(registry.HeaderNamespace); !slices.Equal(got, []string{"team-quantum"}) {
 		t.Fatalf("expected namespace header, got %v", got)
 	}
 
@@ -268,14 +268,14 @@ func TestGrpcRegistryClient_AuthAndNamespaceMetadata(t *testing.T) {
 	if _, err := cOtherNS.Check(ctx, []string{"h1"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := fake.lastMD.Get(client.HeaderNamespace); !slices.Equal(got, []string{"team-ai"}) {
+	if got := fake.lastMD.Get(registry.HeaderNamespace); !slices.Equal(got, []string{"team-ai"}) {
 		t.Fatalf("expected overridden namespace header, got %v", got)
 	}
 
 	// 3. Basic auth
-	cBasic, err := client.NewGrpcRegistryClient(client.Config{
+	cBasic, err := registry.NewGrpcRegistryClient(registry.Config{
 		Conn: conn,
-		Auth: &client.BlockRegistryAuth{Username: "alice", Password: "pwd"},
+		Auth: &registry.BlockRegistryAuth{Username: "alice", Password: "pwd"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -291,9 +291,9 @@ func TestGrpcRegistryClient_AuthAndNamespaceMetadata(t *testing.T) {
 	}
 
 	// 4. Custom header takes precedence
-	cCustom, err := client.NewGrpcRegistryClient(client.Config{
+	cCustom, err := registry.NewGrpcRegistryClient(registry.Config{
 		Conn: conn,
-		Auth: &client.BlockRegistryAuth{
+		Auth: &registry.BlockRegistryAuth{
 			Token:       "ignored",
 			HeaderName:  "X-API-Key",
 			HeaderValue: "k-123",
@@ -313,11 +313,11 @@ func TestGrpcRegistryClient_AuthAndNamespaceMetadata(t *testing.T) {
 }
 
 func TestGrpcRegistryClient_ValidationAndPingTimeout(t *testing.T) {
-	if _, err := client.NewGrpcRegistryClient(client.Config{}); !errors.Is(err, client.ErrInvalidArgument) {
+	if _, err := registry.NewGrpcRegistryClient(registry.Config{}); !errors.Is(err, registry.ErrInvalidArgument) {
 		t.Fatalf("expected ErrInvalidArgument for empty URL, got %v", err)
 	}
 
-	c, err := client.NewGrpcRegistryClient(client.Config{
+	c, err := registry.NewGrpcRegistryClient(registry.Config{
 		URL:      "127.0.0.1:1",
 		Insecure: true,
 	})

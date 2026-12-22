@@ -3,10 +3,9 @@ syntax = "proto3";
 package registry_api_v1;
 
 import "google/protobuf/empty.proto";
-import "google/protobuf/wrappers.proto";
 import "google/api/annotations.proto";
 
-option go_package = "internal/server/protobuf/registry_api_v1";
+option go_package = "pkg/api/protobuf/registry_api_v1";
 
 
 // A Block is the universal storage unit in the registry.
