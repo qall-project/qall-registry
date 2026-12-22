@@ -11,22 +11,22 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-
 import concurrent.futures
 import os
 import random
 import string
 import threading
 import uuid
-from typing import Callable, Dict, List
-
 import pytest
 
+from typing import Callable, Dict, List
+
+
 import qall_registry_client.v1 as registry
+
 from qall_data.codec import DEFAULT_CODEC
 from qall_data.object import Block, Tag, TaskEnvironment, TaskNode, TaskPayload
 from qall_registry_client.v1 import GrpcRegistryClient, RegistryClient
-
 
 DEFAULT_ENV = TaskEnvironment(
     image="docker-proxy.internal.scaleway.com/python:3.11-slim",

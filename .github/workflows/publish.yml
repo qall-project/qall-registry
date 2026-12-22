@@ -33,7 +33,7 @@ jobs:
           REPO_TAG="v${VERSION}"
           GO_TAG="client/go/v${VERSION}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "repo_tag=${REPO_tag}" >> "$GITHUB_OUTPUT"
+          echo "repo_tag=${REPO_TAG}" >> "$GITHUB_OUTPUT"
           echo "go_tag=${GO_TAG}" >> "$GITHUB_OUTPUT"
 
           if git rev-parse "refs/tags/${REPO_TAG}" >/dev/null 2>&1; then
