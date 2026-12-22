@@ -176,7 +176,7 @@ func startTestServer(t *testing.T) (*fakeRegistryServer, *grpc.ClientConn) {
 func TestGrpcRegistryClient_FullLifecycleAndPing(t *testing.T) {
 	_, conn := startTestServer(t)
 
-	c, err := registry.NewGrpcRegistryClient(registry.Config{Conn: conn})
+	c, err := api.NewGrpcRegistryClient(api.Config{Conn: conn})
 	if err != nil {
 		t.Fatalf("NewGrpcRegistryClient failed: %v", err)
 	}
@@ -212,7 +212,7 @@ func TestGrpcRegistryClient_FullLifecycleAndPing(t *testing.T) {
 		t.Fatalf("GetBlock failed: data=%q err=%v", string(data), err)
 	}
 
-	if _, err := c.GetBlock(ctx, "bafyreimissing"); !errors.Is(err, registry.ErrBlockNotFound) {
+	if _, err := c.GetBlock(ctx, "bafyreimissing"); !errors.Is(err, api.ErrBlockNotFound) {
 		t.Fatalf("expected ErrBlockNotFound, got %v", err)
 	}
 
@@ -243,10 +243,10 @@ func TestGrpcRegistryClient_AuthAndNamespaceMetadata(t *testing.T) {
 	ctx := context.Background()
 
 	// 1. Bearer token + namespace
-	cBearer, err := registry.NewGrpcRegistryClient(registry.Config{
+	cBearer, err := api.NewGrpcRegistryClient(api.Config{
 		Conn:      conn,
 		Namespace: "team-quantum",
-		Auth:      &registry.BlockRegistryAuth{Token: "secret-tok"},
+		Auth:      &api.BlockRegistryAuth{Token: "secret-tok"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -259,7 +259,7 @@ func TestGrpcRegistryClient_AuthAndNamespaceMetadata(t *testing.T) {
 	if got := fake.lastMD.Get("authorization"); !slices.Equal(got, []string{"Bearer secret-tok"}) {
 		t.Fatalf("expected Bearer auth header, got %v", got)
 	}
-	if got := fake.lastMD.Get(registry.HeaderNamespace); !slices.Equal(got, []string{"team-quantum"}) {
+	if got := fake.lastMD.Get(api.HeaderNamespace); !slices.Equal(got, []string{"team-quantum"}) {
 		t.Fatalf("expected namespace header, got %v", got)
 	}
 
@@ -268,14 +268,14 @@ func TestGrpcRegistryClient_AuthAndNamespaceMetadata(t *testing.T) {
 	if _, err := cOtherNS.Check(ctx, []string{"h1"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := fake.lastMD.Get(registry.HeaderNamespace); !slices.Equal(got, []string{"team-ai"}) {
+	if got := fake.lastMD.Get(api.HeaderNamespace); !slices.Equal(got, []string{"team-ai"}) {
 		t.Fatalf("expected overridden namespace header, got %v", got)
 	}
 
 	// 3. Basic auth
-	cBasic, err := registry.NewGrpcRegistryClient(registry.Config{
+	cBasic, err := api.NewGrpcRegistryClient(api.Config{
 		Conn: conn,
-		Auth: &registry.BlockRegistryAuth{Username: "alice", Password: "pwd"},
+		Auth: &api.BlockRegistryAuth{Username: "alice", Password: "pwd"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -291,9 +291,9 @@ func TestGrpcRegistryClient_AuthAndNamespaceMetadata(t *testing.T) {
 	}
 
 	// 4. Custom header takes precedence
-	cCustom, err := registry.NewGrpcRegistryClient(registry.Config{
+	cCustom, err := api.NewGrpcRegistryClient(api.Config{
 		Conn: conn,
-		Auth: &registry.BlockRegistryAuth{
+		Auth: &api.BlockRegistryAuth{
 			Token:       "ignored",
 			HeaderName:  "X-API-Key",
 			HeaderValue: "k-123",
@@ -313,11 +313,11 @@ func TestGrpcRegistryClient_AuthAndNamespaceMetadata(t *testing.T) {
 }
 
 func TestGrpcRegistryClient_ValidationAndPingTimeout(t *testing.T) {
-	if _, err := registry.NewGrpcRegistryClient(registry.Config{}); !errors.Is(err, registry.ErrInvalidArgument) {
+	if _, err := api.NewGrpcRegistryClient(api.Config{}); !errors.Is(err, api.ErrInvalidArgument) {
 		t.Fatalf("expected ErrInvalidArgument for empty URL, got %v", err)
 	}
 
-	c, err := registry.NewGrpcRegistryClient(registry.Config{
+	c, err := api.NewGrpcRegistryClient(api.Config{
 		URL:      "127.0.0.1:1",
 		Insecure: true,
 	})

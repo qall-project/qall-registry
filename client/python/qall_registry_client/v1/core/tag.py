@@ -13,7 +13,7 @@
 # limitations under the License.
 from __future__ import annotations
 
-from qall_registry_client.v1.objects import Tag
+from qall_data import Tag
 from qall_registry_client.v1.client import RegistryClient
 
 

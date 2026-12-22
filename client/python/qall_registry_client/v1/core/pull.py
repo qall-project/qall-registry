@@ -16,10 +16,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
-from qall_registry_client.v1.objects import Block
 from qall_registry_client.v1.client import RegistryClient
 from qall_registry_client.v1.core.resolve import resolve
 from qall_registry_client.v1.core.get import get, GetResult
+
+from qall_data import Block
 
 
 @dataclass

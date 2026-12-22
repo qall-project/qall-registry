@@ -18,8 +18,8 @@ classifiers = [
 ]
 
 dependencies = [
-    "dataclasses",
     "protobuf>=7.35.1",
+    "qall-data>=0.1.1",
     "google-api-python-client>=2.198.0",
     "grpcio>=1.84.0",
     "grpcio-tools>=1.71.0",

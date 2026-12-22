@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from qall_registry_client.v1.objects import Tag, Block
+from qall_data import Block, Tag
 from qall_registry_client.v1.client import RegistryClient
 
 
